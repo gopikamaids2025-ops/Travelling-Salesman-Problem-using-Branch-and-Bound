@@ -1,0 +1,72 @@
+from itertools import permutations
+
+INF = float('inf')
+
+
+def tsp_brute_force(cost, n):
+    """Brute force solution for TSP."""
+    cities = list(range(1, n))
+    best_cost = INF
+    best_path = None
+
+    for perm in permutations(cities):
+        path = [0] + list(perm) + [0]
+
+        total_cost = sum(
+            cost[path[i]][path[i + 1]]
+            for i in range(n)
+        )
+
+        if total_cost < best_cost:
+            best_cost = total_cost
+            best_path = path
+
+    return best_path, best_cost
+
+
+# --- 5-city cost matrix ---
+cost = [
+    [INF, 10, 8, 9, 7],
+    [10, INF, 10, 5, 6],
+    [8, 10, INF, 8, 9],
+    [9, 5, 8, INF, 6],
+    [7, 6, 9, 6, INF]
+]
+
+n = 5
+
+cities = ['A', 'B', 'C', 'D', 'E']
+
+# Find optimal tour
+best_path, best_cost = tsp_brute_force(cost, n)
+
+# Print cost matrix
+print('5-City TSP - Cost Matrix:')
+print(f'{"":>4}', ' '.join(f'{c:>5}' for c in cities))
+
+for i, row in enumerate(cost):
+    r = ['INF' if x == INF else str(x) for x in row]
+    print(
+        f'{cities[i]:>4}',
+        ' '.join(f'{v:>5}' for v in r)
+    )
+
+# Print optimal tour
+print(
+    f'\nOptimal Tour: '
+    f'{" -> ".join(cities[i] for i in best_path)}'
+)
+
+print(f'Minimum Cost: {best_cost}')
+
+# Path verification
+print('\nPath verification:')
+
+for i in range(n):
+    u = best_path[i]
+    v = best_path[i + 1]
+
+    print(
+        f' {cities[u]} -> {cities[v]}: '
+        f'cost = {cost[u][v]}'
+    )
