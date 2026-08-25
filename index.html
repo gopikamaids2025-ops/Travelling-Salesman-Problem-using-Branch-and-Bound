@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSP - Brute Force</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 8px;
+            width: 70px;
+            text-align: center;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            margin: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #999;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+        }
+
+        td input {
+            width: 60px;
+            margin: 0;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 10px;
+        }
+
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Travelling Salesman Problem</h1>
+    <h3>Brute Force Method</h3>
+
+    <label>
+        Enter Number of Cities:
+    </label>
+
+    <input type="number" id="cityCount" min="2" max="9" value="5">
+
+    <button onclick="createMatrix()">
+        Create Cost Matrix
+    </button>
+
+    <div id="matrixContainer"></div>
+
+    <button onclick="solveTSP()" id="solveButton" style="display:none;">
+        Find Optimal Tour
+    </button>
+
+    <div id="result"></div>
+
+</div>
+
+
+<script>
+
+function createMatrix() {
+
+    const n = parseInt(document.getElementById("cityCount").value);
+
+    if (n < 2 || n > 9) {
+        alert("Please enter number of cities between 2 and 9.");
+        return;
+    }
+
+    let html = "<h3>Enter Cost Matrix</h3>";
+
+    html += "<table>";
+
+    // Header
+    html += "<tr>";
+    html += "<th></th>";
+
+    for (let i = 0; i < n; i++) {
+        html += `<th>${String.fromCharCode(65 + i)}</th>`;
+    }
+
+    html += "</tr>";
+
+    // Matrix rows
+    for (let i = 0; i < n; i++) {
+
+        html += "<tr>";
+
+        html += `<th>${String.fromCharCode(65 + i)}</th>`;
+
+        for (let j = 0; j < n; j++) {
+
+            if (i === j) {
+
+                html += `
+                    <td>
+                        <input type="text"
+                               value="INF"
+                               id="cost-${i}-${j}"
+                               readonly>
+                    </td>
+                `;
+
+            } else {
+
+                html += `
+                    <td>
+                        <input type="number"
+                               min="0"
+                               id="cost-${i}-${j}"
+                               placeholder="Cost">
+                    </td>
+                `;
+            }
+        }
+
+        html += "</tr>";
+    }
+
+    html += "</table>";
+
+    document.getElementById("matrixContainer").innerHTML = html;
+
+    document.getElementById("solveButton").style.display = "inline-block";
+
+    document.getElementById("result").innerHTML = "";
+}
+
+
+function solveTSP() {
+
+    const n = parseInt(document.getElementById("cityCount").value);
+
+    let cost = [];
+
+    // Read cost matrix
+    for (let i = 0; i < n; i++) {
+
+        cost[i] = [];
+
+        for (let j = 0; j < n; j++) {
+
+            if (i === j) {
+
+                cost[i][j] = Infinity;
+
+            } else {
+
+                let value =
+                    document.getElementById(`cost-${i}-${j}`).value;
+
+                if (value === "") {
+
+                    alert(
+                        `Please enter cost from ${String.fromCharCode(65 + i)}
+                         to ${String.fromCharCode(65 + j)}`
+                    );
+
+                    return;
+                }
+
+                cost[i][j] = Number(value);
+            }
+        }
+    }
+
+    // Generate cities except starting city A
+    let cities = [];
+
+    for (let i = 1; i < n; i++) {
+        cities.push(i);
+    }
+
+    let bestCost = Infinity;
+    let bestPath = null;
+
+    // Generate permutations
+    let permutations = generatePermutations(cities);
+
+    // Check every possible tour
+    for (let perm of permutations) {
+
+        let path = [0, ...perm, 0];
+
+        let totalCost = 0;
+
+        for (let i = 0; i < n; i++) {
+
+            totalCost += cost[path[i]][path[i + 1]];
+        }
+
+        if (totalCost < bestCost) {
+
+            bestCost = totalCost;
+            bestPath = path;
+        }
+    }
+
+    displayResult(bestPath, bestCost, cost);
+}
+
+
+// Generate all permutations
+function generatePermutations(array) {
+
+    if (array.length <= 1) {
+        return [array];
+    }
+
+    let result = [];
+
+    for (let i = 0; i < array.length; i++) {
+
+        let current = array[i];
+
+        let remaining =
+            array.slice(0, i).concat(array.slice(i + 1));
+
+        let permutations =
+            generatePermutations(remaining);
+
+        for (let perm of permutations) {
+
+            result.push([current, ...perm]);
+        }
+    }
+
+    return result;
+}
+
+
+// Display result
+function displayResult(path, bestCost, cost) {
+
+    let cityNames = path.map(
+        i => String.fromCharCode(65 + i)
+    );
+
+    let html = `
+        <div class="result">
+
+            <h2>Optimal Solution</h2>
+
+            <h3>
+                Optimal Tour:
+                ${cityNames.join(" → ")}
+            </h3>
+
+            <h3>
+                Minimum Cost: ${bestCost}
+            </h3>
+
+            <h3>Path Verification</h3>
+
+            <table>
+                <tr>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Cost</th>
+                </tr>
+    `;
+
+    for (let i = 0; i < path.length - 1; i++) {
+
+        let from = path[i];
+        let to = path[i + 1];
+
+        html += `
+            <tr>
+                <td>${String.fromCharCode(65 + from)}</td>
+                <td>${String.fromCharCode(65 + to)}</td>
+                <td>${cost[from][to]}</td>
+            </tr>
+        `;
+    }
+
+    html += `
+            </table>
+
+        </div>
+    `;
+
+    document.getElementById("result").innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
